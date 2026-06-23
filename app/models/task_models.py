@@ -1,7 +1,7 @@
 from datetime import datetime
+from typing import Literal, TypedDict
 
-from typing import TypedDict, Literal
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from .task_attrs import TaskAttrs
 from .task_content import TaskContent
