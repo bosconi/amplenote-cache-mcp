@@ -5,6 +5,8 @@ Tests for task-related functionality using dependency injection.
 import pytest
 import json
 
+from app.config import Settings
+
 
 def test_search_tasks(tasks_service):
     """Test searching tasks by description."""
@@ -126,7 +128,7 @@ def test_tasks_service_with_mock_db():
     # Import after mocking to avoid import-time issues
     from app.tasks import TasksService
 
-    service = TasksService(mock_db_connection)
+    service = TasksService(mock_db_connection, Settings())
 
     # Test that service uses the mocked connection
     # We need to search for something in the content
@@ -147,7 +149,7 @@ def test_tasks_service_dependency_injection():
     from app.tasks import TasksService
 
     mock_db_connection = Mock()
-    service = TasksService(mock_db_connection)
+    service = TasksService(mock_db_connection, Settings())
 
     # Verify the dependency was injected
     assert service.db_connection is mock_db_connection
@@ -377,7 +379,7 @@ def test_get_tasks_by_created_date():
     mock_db_connection = Mock()
     mock_db_connection.get_readonly_connection.side_effect = lambda: create_test_db()
 
-    service = TasksService(mock_db_connection)
+    service = TasksService(mock_db_connection, Settings())
 
     # Test: Get all tasks (no date filter)
     results = service.get_tasks_by_created_date(limit=10)
@@ -465,7 +467,7 @@ def test_get_tasks_by_created_date_exclude_deleted_done():
     mock_db_connection = Mock()
     mock_db_connection.get_readonly_connection.side_effect = lambda: create_test_db()
 
-    service = TasksService(mock_db_connection)
+    service = TasksService(mock_db_connection, Settings())
 
     # Test: Exclude deleted and done (default)
     results = service.get_tasks_by_created_date(limit=10)
@@ -545,7 +547,7 @@ def test_get_tasks_ordered_by_points():
     mock_db_connection = Mock()
     mock_db_connection.get_readonly_connection.side_effect = lambda: create_test_db()
 
-    service = TasksService(mock_db_connection)
+    service = TasksService(mock_db_connection, Settings())
 
     # Test: Get tasks ordered by points (descending - default)
     results = service.get_tasks_ordered_by_points(limit=10)
@@ -624,7 +626,7 @@ def test_get_tasks_ordered_by_points_exclude_deleted_done():
     mock_db_connection = Mock()
     mock_db_connection.get_readonly_connection.side_effect = lambda: create_test_db()
 
-    service = TasksService(mock_db_connection)
+    service = TasksService(mock_db_connection, Settings())
 
     # Default excludes deleted and done
     results = service.get_tasks_ordered_by_points(limit=10)
@@ -703,7 +705,7 @@ def test_get_tasks_by_priority_flags_urgent_only():
     conn.commit()
     mock_db_connection.get_readonly_connection.return_value = conn
 
-    service = TasksService(mock_db_connection)
+    service = TasksService(mock_db_connection, Settings())
 
     # Test: Urgent only
     results = service.get_tasks_by_priority_flags("urgent", limit=10)
@@ -770,7 +772,7 @@ def test_get_tasks_by_priority_flags_important_only():
     conn.commit()
     mock_db_connection.get_readonly_connection.return_value = conn
 
-    service = TasksService(mock_db_connection)
+    service = TasksService(mock_db_connection, Settings())
 
     # Test: Important only
     results = service.get_tasks_by_priority_flags("important", limit=10)
@@ -837,7 +839,7 @@ def test_get_tasks_by_priority_flags_both():
     conn.commit()
     mock_db_connection.get_readonly_connection.return_value = conn
 
-    service = TasksService(mock_db_connection)
+    service = TasksService(mock_db_connection, Settings())
 
     # Test: Both flags
     results = service.get_tasks_by_priority_flags("both", limit=10)
@@ -911,7 +913,7 @@ def test_get_tasks_by_priority_flags_none():
     conn.commit()
     mock_db_connection.get_readonly_connection.return_value = conn
 
-    service = TasksService(mock_db_connection)
+    service = TasksService(mock_db_connection, Settings())
 
     # Test: No priority flags
     results = service.get_tasks_by_priority_flags("none", limit=10)
@@ -979,7 +981,7 @@ def test_get_tasks_by_priority_flags_exclude_deleted_done():
     mock_db_connection = Mock()
     mock_db_connection.get_readonly_connection.side_effect = lambda: create_test_db()
 
-    service = TasksService(mock_db_connection)
+    service = TasksService(mock_db_connection, Settings())
 
     # Default excludes deleted and done
     results = service.get_tasks_by_priority_flags("urgent", limit=10)
@@ -1042,7 +1044,7 @@ def test_query_tasks_basic():
     mock_db_connection = Mock()
     mock_db_connection.get_readonly_connection.side_effect = lambda: create_test_db()
 
-    service = TasksService(mock_db_connection)
+    service = TasksService(mock_db_connection, Settings())
 
     # Test basic query - get all tasks
     query = TaskQuery(limit=10)
@@ -1107,7 +1109,7 @@ def test_query_tasks_points_range():
     mock_db_connection = Mock()
     mock_db_connection.get_readonly_connection.side_effect = lambda: create_test_db()
 
-    service = TasksService(mock_db_connection)
+    service = TasksService(mock_db_connection, Settings())
 
     # Test min_points only
     query = TaskQuery(min_points=15.0, limit=10)
@@ -1180,7 +1182,7 @@ def test_query_tasks_timestamp_ranges():
     mock_db_connection = Mock()
     mock_db_connection.get_readonly_connection.side_effect = lambda: create_test_db()
 
-    service = TasksService(mock_db_connection)
+    service = TasksService(mock_db_connection, Settings())
 
     # Test created_after
     query = TaskQuery(created_after=1736000000, limit=10)  # After Jan 5
@@ -1253,7 +1255,7 @@ def test_query_tasks_flags_filtering():
     mock_db_connection = Mock()
     mock_db_connection.get_readonly_connection.side_effect = lambda: create_test_db()
 
-    service = TasksService(mock_db_connection)
+    service = TasksService(mock_db_connection, Settings())
 
     # Test flags_filter: "any" - has at least one I or U
     query = TaskQuery(flags_filter="any", limit=10)
@@ -1325,7 +1327,7 @@ def test_query_tasks_duration_and_recurring():
     mock_db_connection = Mock()
     mock_db_connection.get_readonly_connection.side_effect = lambda: create_test_db()
 
-    service = TasksService(mock_db_connection)
+    service = TasksService(mock_db_connection, Settings())
 
     # Test has_duration filter
     query = TaskQuery(has_duration=True, limit=10)
@@ -1395,7 +1397,7 @@ def test_query_tasks_sorting_and_pagination():
     mock_db_connection = Mock()
     mock_db_connection.get_readonly_connection.side_effect = lambda: create_test_db()
 
-    service = TasksService(mock_db_connection)
+    service = TasksService(mock_db_connection, Settings())
 
     # Test sorting by points ascending
     query = TaskQuery(sort_by="points", sort_descending=False, limit=10)

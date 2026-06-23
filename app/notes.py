@@ -3,6 +3,7 @@ Note-related tools for Amplenote MCP Server.
 """
 import logging
 
+from .config import Settings
 from .database import DatabaseConnection
 from .models import Note, NoteBasic, NoteReference, NoteReferences, NoteSearchResult, NoteWithTimestamp
 
@@ -11,12 +12,22 @@ logger = logging.getLogger(__name__)
 
 
 class NotesService:
-    def __init__(self, db_connection: DatabaseConnection):
+    def __init__(self, db_connection: DatabaseConnection, settings: Settings):
         self.db_connection = db_connection
+        self._settings = settings
+
+    def _clamp_limit(self, limit: int) -> int:
+        return max(1, min(limit, self._settings.max_query_limit))
+
+    def _clamp_offset(self, offset: int) -> int:
+        return max(0, offset)
 
     def search_notes(self, query: str, limit: int = 10, offset: int = 0) -> list[NoteSearchResult]:
         conn = self.db_connection.get_readonly_connection()
         cursor = conn.cursor()
+
+        limit = self._clamp_limit(limit)
+        offset = self._clamp_offset(offset)
 
         # Use FTS4 virtual table for full-text search
         cursor.execute("""
@@ -97,6 +108,9 @@ class NotesService:
         """
         List all notes with pagination ordered by last change.
         """
+        limit = self._clamp_limit(limit)
+        offset = self._clamp_offset(offset)
+
         conn = self.db_connection.get_readonly_connection()
         cursor = conn.cursor()
 
