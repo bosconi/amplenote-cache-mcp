@@ -123,7 +123,8 @@ def test_notes_service_with_mock_db():
     # Import after mocking to avoid import-time issues
     from app.notes import NotesService
 
-    service = NotesService(mock_db_connection)
+    from app.config import Settings
+    service = NotesService(mock_db_connection, Settings())
 
     # Test that service uses the mocked connection
     note = service.get_note_by_uuid("test-uuid")

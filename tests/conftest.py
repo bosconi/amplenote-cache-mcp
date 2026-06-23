@@ -156,15 +156,15 @@ def db_connection(test_settings):
 
 
 @pytest.fixture
-def notes_service(db_connection):
+def notes_service(db_connection, test_settings):
     """Create a NotesService instance with dependency injection."""
-    return NotesService(db_connection)
+    return NotesService(db_connection, test_settings)
 
 
 @pytest.fixture
-def tasks_service(db_connection):
+def tasks_service(db_connection, test_settings):
     """Create a TasksService instance with dependency injection."""
-    return TasksService(db_connection)
+    return TasksService(db_connection, test_settings)
 
 
 @pytest.fixture

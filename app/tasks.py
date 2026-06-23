@@ -1,15 +1,29 @@
-from typing import Optional, Literal
-from datetime import datetime
 import json
+import logging
+
+from datetime import datetime
+from typing import Literal, Optional
+
 from pydantic import ValidationError
 
+from .config import Settings
 from .database import DatabaseConnection
 from .models import Task, TaskAttrs, TaskContent, TaskQuery
 
 
+logger = logging.getLogger(__name__)
+
+
 class TasksService:
-    def __init__(self, db_connection: DatabaseConnection):
+    def __init__(self, db_connection: DatabaseConnection, settings: Settings):
         self.db_connection = db_connection
+        self._settings = settings
+
+    def _clamp_limit(self, limit: int) -> int:
+        return max(1, min(limit, self._settings.max_query_limit))
+
+    def _clamp_offset(self, offset: int) -> int:
+        return max(0, offset)
 
     @staticmethod
     def _parse_task_attrs(attrs_json: str | None) -> TaskAttrs | None:
@@ -20,7 +34,7 @@ class TasksService:
             return TaskAttrs(**data)
         except (json.JSONDecodeError, ValidationError) as e:
             # Log error but don't fail - return None for invalid data
-            print(f"Warning: Failed to parse task attrs: {e}")
+            logger.warning("Failed to parse task attrs: %s", e)
             return None
 
     @staticmethod
@@ -32,7 +46,7 @@ class TasksService:
             return TaskContent.model_validate(data)
         except (json.JSONDecodeError, ValidationError) as e:
             # Log error but don't fail - return None for invalid data
-            print(f"Warning: Failed to parse task content: {e}")
+            logger.warning("Failed to parse task content: %s", e)
             return None
 
     def search_tasks(
@@ -41,6 +55,9 @@ class TasksService:
         limit: int = 20,
         offset: int = 0,
     ) -> list[Task]:
+        limit = self._clamp_limit(limit)
+        offset = self._clamp_offset(offset)
+
         conn = self.db_connection.get_readonly_connection()
         cursor = conn.cursor()
 
@@ -92,6 +109,9 @@ class TasksService:
         include_deleted: bool = False,
         include_done: bool = False,
     ) -> list[Task]:
+        limit = self._clamp_limit(limit)
+        offset = self._clamp_offset(offset)
+
         conn = self.db_connection.get_readonly_connection()
         cursor = conn.cursor()
 
@@ -136,7 +156,7 @@ class TasksService:
         conn.close()
         return results
 
-    def get_tasks_by_note(self, note_uuid: str, include_deleted: bool = False, include_done: bool = False) -> list[Task]:
+    def get_tasks_by_note(self, note_uuid: str, include_deleted: bool = False, include_done: bool = False, limit: int = 1000) -> list[Task]:
         """
         Get all tasks associated with a specific note.
         Note: This searches for the note UUID in the task content.
@@ -145,10 +165,13 @@ class TasksService:
             note_uuid: The UUID of the note
             include_deleted: Whether to include deleted tasks (default: False)
             include_done: Whether to include completed tasks (default: False)
+            limit: Maximum number of tasks to return (default: 1000)
 
         Returns:
             List of tasks that mention this note
         """
+        limit = self._clamp_limit(limit)
+
         conn = self.db_connection.get_readonly_connection()
         cursor = conn.cursor()
 
@@ -167,7 +190,8 @@ class TasksService:
         if not include_done:
             query += " AND (done IS NULL OR done = 0)"
 
-        query += " ORDER BY due ASC"
+        query += " ORDER BY due ASC LIMIT ?"
+        params.append(limit)
 
         cursor.execute(query, params)
 
@@ -213,6 +237,8 @@ class TasksService:
         Returns:
             List of tasks created within the date range, ordered by creation date descending
         """
+        limit = self._clamp_limit(limit)
+
         conn = self.db_connection.get_readonly_connection()
         cursor = conn.cursor()
 
@@ -292,6 +318,8 @@ class TasksService:
         Returns:
             List of tasks ordered by points
         """
+        limit = self._clamp_limit(limit)
+
         conn = self.db_connection.get_readonly_connection()
         cursor = conn.cursor()
 
@@ -369,6 +397,8 @@ class TasksService:
         Returns:
             List of tasks matching the priority filter criteria
         """
+        limit = self._clamp_limit(limit)
+
         conn = self.db_connection.get_readonly_connection()
         cursor = conn.cursor()
 
@@ -448,6 +478,9 @@ class TasksService:
         Returns:
             List of tasks matching the query criteria
         """
+        query.limit = self._clamp_limit(query.limit)
+        query.offset = self._clamp_offset(query.offset)
+
         conn = self.db_connection.get_readonly_connection()
         cursor = conn.cursor()
 
