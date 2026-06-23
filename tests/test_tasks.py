@@ -2,8 +2,9 @@
 Tests for task-related functionality using dependency injection.
 """
 
-import pytest
 import json
+
+import pytest
 
 
 def test_search_tasks(tasks_service):
@@ -83,11 +84,11 @@ def test_get_tasks_by_note_ordering(tasks_service):
 
 def test_tasks_service_with_mock_db():
     """Test that TasksService can work with a mocked DatabaseConnection."""
-    from unittest.mock import Mock
     import sqlite3
 
+    from tests.mock_helpers import mock_db_connection_from_conn, mock_db_connection_from_factory
+
     # Create an in-memory database with test data
-    mock_db_connection = Mock()
     conn = sqlite3.connect(":memory:")
 
     # Set up complete schema for testing
@@ -121,7 +122,7 @@ def test_tasks_service_with_mock_db():
     conn.commit()
 
     # Mock returns the in-memory connection
-    mock_db_connection.get_readonly_connection.return_value = conn
+    mock_db_connection = mock_db_connection_from_conn(conn)
 
     # Import after mocking to avoid import-time issues
     from app.tasks import TasksService
@@ -144,6 +145,7 @@ def test_tasks_service_with_mock_db():
 def test_tasks_service_dependency_injection():
     """Test that TasksService properly receives injected dependencies."""
     from unittest.mock import Mock
+
     from app.tasks import TasksService
 
     mock_db_connection = Mock()
@@ -318,9 +320,10 @@ def test_parse_invalid_json():
 
 def test_get_tasks_by_created_date():
     """Test filtering tasks by creation date."""
-    from unittest.mock import Mock
     import sqlite3
+
     from app.tasks import TasksService
+    from tests.mock_helpers import mock_db_connection_from_conn, mock_db_connection_from_factory
 
     # Helper function to create a fresh connection with test data
     def create_test_db():
@@ -374,8 +377,7 @@ def test_get_tasks_by_created_date():
         return conn
 
     # Create mock that returns a fresh connection each time
-    mock_db_connection = Mock()
-    mock_db_connection.get_readonly_connection.side_effect = lambda: create_test_db()
+    mock_db_connection = mock_db_connection_from_factory(create_test_db)
 
     service = TasksService(mock_db_connection)
 
@@ -409,9 +411,10 @@ def test_get_tasks_by_created_date():
 
 def test_get_tasks_by_created_date_exclude_deleted_done():
     """Test that creation date filtering respects deleted/done filters."""
-    from unittest.mock import Mock
     import sqlite3
+
     from app.tasks import TasksService
+    from tests.mock_helpers import mock_db_connection_from_conn, mock_db_connection_from_factory
 
     def create_test_db():
         conn = sqlite3.connect(":memory:")
@@ -462,8 +465,7 @@ def test_get_tasks_by_created_date_exclude_deleted_done():
         conn.commit()
         return conn
 
-    mock_db_connection = Mock()
-    mock_db_connection.get_readonly_connection.side_effect = lambda: create_test_db()
+    mock_db_connection = mock_db_connection_from_factory(create_test_db)
 
     service = TasksService(mock_db_connection)
 
@@ -483,9 +485,10 @@ def test_get_tasks_by_created_date_exclude_deleted_done():
 
 def test_get_tasks_ordered_by_points():
     """Test ordering tasks by points."""
-    from unittest.mock import Mock
     import sqlite3
+
     from app.tasks import TasksService
+    from tests.mock_helpers import mock_db_connection_from_conn, mock_db_connection_from_factory
 
     def create_test_db():
         conn = sqlite3.connect(":memory:")
@@ -542,8 +545,7 @@ def test_get_tasks_ordered_by_points():
         conn.commit()
         return conn
 
-    mock_db_connection = Mock()
-    mock_db_connection.get_readonly_connection.side_effect = lambda: create_test_db()
+    mock_db_connection = mock_db_connection_from_factory(create_test_db)
 
     service = TasksService(mock_db_connection)
 
@@ -568,9 +570,10 @@ def test_get_tasks_ordered_by_points():
 
 def test_get_tasks_ordered_by_points_exclude_deleted_done():
     """Test that points ordering respects deleted/done filters."""
-    from unittest.mock import Mock
     import sqlite3
+
     from app.tasks import TasksService
+    from tests.mock_helpers import mock_db_connection_from_conn, mock_db_connection_from_factory
 
     def create_test_db():
         conn = sqlite3.connect(":memory:")
@@ -621,8 +624,7 @@ def test_get_tasks_ordered_by_points_exclude_deleted_done():
         conn.commit()
         return conn
 
-    mock_db_connection = Mock()
-    mock_db_connection.get_readonly_connection.side_effect = lambda: create_test_db()
+    mock_db_connection = mock_db_connection_from_factory(create_test_db)
 
     service = TasksService(mock_db_connection)
 
@@ -641,11 +643,11 @@ def test_get_tasks_ordered_by_points_exclude_deleted_done():
 
 def test_get_tasks_by_priority_flags_urgent_only():
     """Test filtering tasks with urgent flag only."""
-    from unittest.mock import Mock
     import sqlite3
-    from app.tasks import TasksService
 
-    mock_db_connection = Mock()
+    from app.tasks import TasksService
+    from tests.mock_helpers import mock_db_connection_from_conn, mock_db_connection_from_factory
+
     conn = sqlite3.connect(":memory:")
 
     cursor = conn.cursor()
@@ -701,7 +703,7 @@ def test_get_tasks_by_priority_flags_urgent_only():
     """, (attrs_none, test_content))
 
     conn.commit()
-    mock_db_connection.get_readonly_connection.return_value = conn
+    mock_db_connection = mock_db_connection_from_conn(conn)
 
     service = TasksService(mock_db_connection)
 
@@ -715,11 +717,11 @@ def test_get_tasks_by_priority_flags_urgent_only():
 
 def test_get_tasks_by_priority_flags_important_only():
     """Test filtering tasks with important flag only."""
-    from unittest.mock import Mock
     import sqlite3
-    from app.tasks import TasksService
 
-    mock_db_connection = Mock()
+    from app.tasks import TasksService
+    from tests.mock_helpers import mock_db_connection_from_conn, mock_db_connection_from_factory
+
     conn = sqlite3.connect(":memory:")
 
     cursor = conn.cursor()
@@ -768,7 +770,7 @@ def test_get_tasks_by_priority_flags_important_only():
     """, (attrs_both, test_content))
 
     conn.commit()
-    mock_db_connection.get_readonly_connection.return_value = conn
+    mock_db_connection = mock_db_connection_from_conn(conn)
 
     service = TasksService(mock_db_connection)
 
@@ -782,11 +784,11 @@ def test_get_tasks_by_priority_flags_important_only():
 
 def test_get_tasks_by_priority_flags_both():
     """Test filtering tasks with both urgent and important flags."""
-    from unittest.mock import Mock
     import sqlite3
-    from app.tasks import TasksService
 
-    mock_db_connection = Mock()
+    from app.tasks import TasksService
+    from tests.mock_helpers import mock_db_connection_from_conn, mock_db_connection_from_factory
+
     conn = sqlite3.connect(":memory:")
 
     cursor = conn.cursor()
@@ -835,7 +837,7 @@ def test_get_tasks_by_priority_flags_both():
     """, (attrs_both2, test_content))
 
     conn.commit()
-    mock_db_connection.get_readonly_connection.return_value = conn
+    mock_db_connection = mock_db_connection_from_conn(conn)
 
     service = TasksService(mock_db_connection)
 
@@ -849,11 +851,11 @@ def test_get_tasks_by_priority_flags_both():
 
 def test_get_tasks_by_priority_flags_none():
     """Test filtering tasks with no priority flags."""
-    from unittest.mock import Mock
     import sqlite3
-    from app.tasks import TasksService
 
-    mock_db_connection = Mock()
+    from app.tasks import TasksService
+    from tests.mock_helpers import mock_db_connection_from_conn, mock_db_connection_from_factory
+
     conn = sqlite3.connect(":memory:")
 
     cursor = conn.cursor()
@@ -909,7 +911,7 @@ def test_get_tasks_by_priority_flags_none():
     """, (attrs_d, test_content))
 
     conn.commit()
-    mock_db_connection.get_readonly_connection.return_value = conn
+    mock_db_connection = mock_db_connection_from_conn(conn)
 
     service = TasksService(mock_db_connection)
 
@@ -923,9 +925,10 @@ def test_get_tasks_by_priority_flags_none():
 
 def test_get_tasks_by_priority_flags_exclude_deleted_done():
     """Test that priority flag filtering respects deleted/done filters."""
-    from unittest.mock import Mock
     import sqlite3
+
     from app.tasks import TasksService
+    from tests.mock_helpers import mock_db_connection_from_conn, mock_db_connection_from_factory
 
     def create_test_db():
         conn = sqlite3.connect(":memory:")
@@ -976,8 +979,7 @@ def test_get_tasks_by_priority_flags_exclude_deleted_done():
         conn.commit()
         return conn
 
-    mock_db_connection = Mock()
-    mock_db_connection.get_readonly_connection.side_effect = lambda: create_test_db()
+    mock_db_connection = mock_db_connection_from_factory(create_test_db)
 
     service = TasksService(mock_db_connection)
 
@@ -1001,10 +1003,11 @@ def test_get_tasks_by_priority_flags_exclude_deleted_done():
 
 def test_query_tasks_basic():
     """Test basic TaskQuery functionality."""
-    from unittest.mock import Mock
     import sqlite3
-    from app.tasks import TasksService
+
     from app.models import TaskQuery
+    from app.tasks import TasksService
+    from tests.mock_helpers import mock_db_connection_from_conn, mock_db_connection_from_factory
 
     def create_test_db():
         conn = sqlite3.connect(":memory:")
@@ -1039,8 +1042,7 @@ def test_query_tasks_basic():
         conn.commit()
         return conn
 
-    mock_db_connection = Mock()
-    mock_db_connection.get_readonly_connection.side_effect = lambda: create_test_db()
+    mock_db_connection = mock_db_connection_from_factory(create_test_db)
 
     service = TasksService(mock_db_connection)
 
@@ -1058,10 +1060,11 @@ def test_query_tasks_basic():
 
 def test_query_tasks_points_range():
     """Test TaskQuery with points range filtering."""
-    from unittest.mock import Mock
     import sqlite3
-    from app.tasks import TasksService
+
     from app.models import TaskQuery
+    from app.tasks import TasksService
+    from tests.mock_helpers import mock_db_connection_from_conn, mock_db_connection_from_factory
 
     def create_test_db():
         conn = sqlite3.connect(":memory:")
@@ -1104,8 +1107,7 @@ def test_query_tasks_points_range():
         conn.commit()
         return conn
 
-    mock_db_connection = Mock()
-    mock_db_connection.get_readonly_connection.side_effect = lambda: create_test_db()
+    mock_db_connection = mock_db_connection_from_factory(create_test_db)
 
     service = TasksService(mock_db_connection)
 
@@ -1130,10 +1132,11 @@ def test_query_tasks_points_range():
 
 def test_query_tasks_timestamp_ranges():
     """Test TaskQuery with timestamp range filtering."""
-    from unittest.mock import Mock
     import sqlite3
-    from app.tasks import TasksService
+
     from app.models import TaskQuery
+    from app.tasks import TasksService
+    from tests.mock_helpers import mock_db_connection_from_conn, mock_db_connection_from_factory
 
     def create_test_db():
         conn = sqlite3.connect(":memory:")
@@ -1177,8 +1180,7 @@ def test_query_tasks_timestamp_ranges():
         conn.commit()
         return conn
 
-    mock_db_connection = Mock()
-    mock_db_connection.get_readonly_connection.side_effect = lambda: create_test_db()
+    mock_db_connection = mock_db_connection_from_factory(create_test_db)
 
     service = TasksService(mock_db_connection)
 
@@ -1203,10 +1205,11 @@ def test_query_tasks_timestamp_ranges():
 
 def test_query_tasks_flags_filtering():
     """Test TaskQuery with comprehensive flags filtering."""
-    from unittest.mock import Mock
     import sqlite3
-    from app.tasks import TasksService
+
     from app.models import TaskQuery
+    from app.tasks import TasksService
+    from tests.mock_helpers import mock_db_connection_from_conn, mock_db_connection_from_factory
 
     def create_test_db():
         conn = sqlite3.connect(":memory:")
@@ -1250,8 +1253,7 @@ def test_query_tasks_flags_filtering():
         conn.commit()
         return conn
 
-    mock_db_connection = Mock()
-    mock_db_connection.get_readonly_connection.side_effect = lambda: create_test_db()
+    mock_db_connection = mock_db_connection_from_factory(create_test_db)
 
     service = TasksService(mock_db_connection)
 
@@ -1272,10 +1274,11 @@ def test_query_tasks_flags_filtering():
 
 def test_query_tasks_duration_and_recurring():
     """Test TaskQuery with duration and recurring filters."""
-    from unittest.mock import Mock
     import sqlite3
-    from app.tasks import TasksService
+
     from app.models import TaskQuery
+    from app.tasks import TasksService
+    from tests.mock_helpers import mock_db_connection_from_conn, mock_db_connection_from_factory
 
     def create_test_db():
         conn = sqlite3.connect(":memory:")
@@ -1322,8 +1325,7 @@ def test_query_tasks_duration_and_recurring():
         conn.commit()
         return conn
 
-    mock_db_connection = Mock()
-    mock_db_connection.get_readonly_connection.side_effect = lambda: create_test_db()
+    mock_db_connection = mock_db_connection_from_factory(create_test_db)
 
     service = TasksService(mock_db_connection)
 
@@ -1349,10 +1351,11 @@ def test_query_tasks_duration_and_recurring():
 
 def test_query_tasks_sorting_and_pagination():
     """Test TaskQuery sorting and pagination."""
-    from unittest.mock import Mock
     import sqlite3
-    from app.tasks import TasksService
+
     from app.models import TaskQuery
+    from app.tasks import TasksService
+    from tests.mock_helpers import mock_db_connection_from_conn, mock_db_connection_from_factory
 
     def create_test_db():
         conn = sqlite3.connect(":memory:")
@@ -1392,8 +1395,7 @@ def test_query_tasks_sorting_and_pagination():
         conn.commit()
         return conn
 
-    mock_db_connection = Mock()
-    mock_db_connection.get_readonly_connection.side_effect = lambda: create_test_db()
+    mock_db_connection = mock_db_connection_from_factory(create_test_db)
 
     service = TasksService(mock_db_connection)
 

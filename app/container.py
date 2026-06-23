@@ -10,9 +10,9 @@ from dependency_injector import containers, providers
 
 from .config import Settings
 from .database import DatabaseConnection
+from .mcp_app import MCPApp
 from .notes import NotesService
 from .tasks import TasksService
-from .mcp_app import MCPApp
 
 
 class Container(containers.DeclarativeContainer):

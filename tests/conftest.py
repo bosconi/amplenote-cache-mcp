@@ -7,7 +7,6 @@ import sqlite3
 import tempfile
 
 from pathlib import Path
-from unittest.mock import Mock
 
 import pytest
 
@@ -199,8 +198,9 @@ def set_test_db_env(populated_db, monkeypatch):
     monkeypatch.setenv('AMPLENOTE_DB_PATH', populated_db)
 
     # Force reload of the database module to pick up the new env var
-    import app.database
     import importlib
+
+    import app.database
     importlib.reload(app.database)
 
     yield populated_db
