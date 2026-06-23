@@ -90,11 +90,11 @@ def test_get_note_references_no_references(notes_service):
 
 def test_notes_service_with_mock_db():
     """Test that NotesService can work with a mocked DatabaseConnection."""
-    from unittest.mock import Mock
     import sqlite3
 
+    from tests.mock_helpers import mock_db_connection_from_conn
+
     # Create an in-memory database with test data
-    mock_db_connection = Mock()
     conn = sqlite3.connect(":memory:")
 
     # Set up complete schema for testing
@@ -117,15 +117,12 @@ def test_notes_service_with_mock_db():
     """)
     conn.commit()
 
-    # Mock returns the in-memory connection
-    mock_db_connection.get_readonly_connection.return_value = conn
+    mock_db = mock_db_connection_from_conn(conn)
 
-    # Import after mocking to avoid import-time issues
     from app.notes import NotesService
 
-    service = NotesService(mock_db_connection)
+    service = NotesService(mock_db)
 
-    # Test that service uses the mocked connection
     note = service.get_note_by_uuid("test-uuid")
 
     assert note["name"] == "Test Note"
